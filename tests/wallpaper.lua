@@ -68,5 +68,15 @@ module.render({},fallback)
 assert(calls == 4)
 callback({exitCode=0,stdout="bad JSON",stderr=""})
 assert(active == fallback, "invalid output must fall back safely")
+-- Queued update while busy must immediately re-trigger once the in-flight render finishes
+now = 200
+module.render({clock="15.00"},fallback)
+assert(calls == 5)
+module.render({clock="15.01"},fallback)
+assert(calls == 5, "should coalesce while busy")
+callback({exitCode=0,stdout="ok",stderr=""})
+assert(calls == 6, "changed wanted request while busy must immediately schedule next render")
+callback({exitCode=0,stdout="ok",stderr=""})
+assert(active.kind == "image")
 os.time = wallTime
 print("Wallpaper cache, saved movement, callback isolation, fallback, and error backoff passed")
